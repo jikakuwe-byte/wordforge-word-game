@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>WordForge — Wordle + Anagram Blitz</title>
+<style>
+:root{--bg:#0f1226;--panel:#1a1e3d;--tile:#232850;--line:#3a4170;--txt:#f2f3ff;--mut:#aab0d6;
+--green:#3fbf6f;--yellow:#e8b93c;--grey:#4a5070;--acc:#7c5cff;--pink:#ff5c8a}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);color:var(--txt);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;min-height:100vh}
+.wrap{max-width:560px;margin:0 auto;padding:14px 14px 28px}
+header{text-align:center;padding:6px 0 10px}
+h1{font-size:34px;letter-spacing:2px}
+h1 b{color:var(--acc)}h1 i{color:var(--pink);font-style:normal}
+.sub{color:var(--mut);font-size:13px;margin-top:2px}
+.proof{display:flex;gap:8px;justify-content:center;margin-top:10px;flex-wrap:wrap}
+.proof span{background:var(--panel);border:1px solid var(--line);border-radius:20px;padding:4px 12px;font-size:12px;color:var(--mut)}
+.proof b{color:#fff}
+.tabs{display:flex;gap:8px;margin:10px 0}
+.tab{flex:1;padding:11px 6px;border-radius:12px;border:1px solid var(--line);background:var(--panel);color:var(--txt);font-size:15px;font-weight:700;cursor:pointer}
+.tab.on{background:var(--acc);border-color:var(--acc)}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:14px}
+.hidden{display:none!important}
+.hint{color:var(--mut);font-size:14px;text-align:center;min-height:20px;margin:2px 0 10px}
+.hint b{color:#ffd76a}
+.board{display:grid;grid-template-rows:repeat(6,1fr);gap:6px;margin:0 auto;width:min(330px,92%)}
+.row{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}
+.tile{aspect-ratio:1;display:flex;align-items:center;justify-content:center;font-size:30px;font-weight:800;text-transform:uppercase;background:var(--tile);border:2px solid var(--line);border-radius:6px}
+.tile.filled{border-color:#6a70a8}
+.tile.ok{background:var(--green);border-color:var(--green)}
+.tile.mid{background:var(--yellow);border-color:var(--yellow);color:#231a00}
+.tile.no{background:var(--grey);border-color:var(--grey)}
+.tile.pop{animation:pop .12s}
+@keyframes pop{50%{transform:scale(1.12)}}
+.tile.shake{animation:sh .3s}
+@keyframes sh{25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}
+.kb{margin-top:14px}
+.kb .kr{display:flex;gap:5px;justify-content:center;margin-bottom:5px}
+.key{flex:1;max-width:44px;height:52px;border:0;border-radius:6px;background:#565d8f;color:#fff;font-weight:700;font-size:15px;cursor:pointer;text-transform:uppercase}
+.key.wide{max-width:66px;font-size:12px}
+.key.ok{background:var(--green)}.key.mid{background:var(--yellow);color:#231a00}.key.no{background:#2c3152;color:#7d84ab}
+.msg{text-align:center;min-height:22px;font-weight:700;margin-top:8px}
+.btns{display:flex;gap:8px;margin-top:10px}
+.btn{flex:1;padding:11px;border:0;border-radius:10px;font-weight:700;font-size:14px;cursor:pointer;background:var(--acc);color:#fff}
+.btn.ghost{background:transparent;border:1px solid var(--line);color:var(--txt)}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;text-align:center;margin-top:12px}
+.stats div{background:var(--tile);border-radius:10px;padding:8px 2px}
+.stats b{display:block;font-size:20px}.stats span{font-size:11px;color:var(--mut)}
+.ana-big{font-size:44px;letter-spacing:12px;text-align:center;font-weight:800;margin:14px 0 4px;text-transform:uppercase}
+.ana-big span{display:inline-block;background:var(--tile);border:2px solid var(--line);border-radius:10px;width:52px;height:62px;line-height:58px;margin:0 2px}
+.timer{font-size:26px;font-weight:800;text-align:center}
+.timer.low{color:#ff5c5c}
+.ana-in{width:100%;padding:12px;font-size:20px;text-align:center;text-transform:uppercase;letter-spacing:4px;border-radius:10px;border:2px solid var(--line);background:var(--tile);color:#fff;margin-top:10px}
+.ana-list{margin-top:10px;font-size:14px;color:var(--mut);min-height:20px;text-align:center}
+.score-line{display:flex;justify-content:space-between;font-weight:700;margin-top:8px}
+.rules{font-size:13px;color:var(--mut);line-height:1.55;margin-top:14px}
+.rules b{color:var(--txt)}
+@media(max-width:420px){h1{font-size:27px}.tile{font-size:24px}.ana-big{font-size:34px;letter-spacing:8px}.ana-big span{width:42px;height:52px;line-height:48px}}
+</style></head><body><div class="wrap">
+<header><h1>WORD<b>FORGE</b> <i>🔥</i></h1>
+<div class="sub">Two word games in one — no sign-up, no ads, play instantly.</div>
+<div class="proof"><span><b>300</b> words with clues</span><span><b>2</b> game modes</span><span><b>∞</b> endless rounds</span><span><b>6</b> guesses a word</span></div></header>
+<div class="tabs"><button class="tab on" id="tabW">🧩 Wordle</button><button class="tab" id="tabA">⚡ Anagram Blitz</button></div>
+
+<section class="card" id="wordleSec">
+<div class="hint" id="hint"></div>
+<div class="board" id="board"></div>
+<div class="msg" id="msg"></div>
+<div class="kb" id="kb"></div>
+<div class="btns"><button class="btn" id="newBtn">🎲 New word</button><button class="btn ghost" id="dailyBtn">📅 Daily word</button><button class="btn ghost" id="revealBtn">💡 Reveal</button></div>
+<div class="stats"><div><b id="stPlayed">0</b><span>PLAYED</span></div><div><b id="stWin">0%</b><span>WIN %</span></div><div><b id="stStreak">0</b><span>STREAK</span></div><div><b id="stBest">0</b><span>BEST</span></div></div>
+</section>
+
+<section class="card hidden" id="anaSec">
+<div class="timer" id="timer">⏱ 60s</div>
+<div class="ana-big" id="anaWord"></div>
+<div class="hint">Unscramble it! Type the word, press Enter. +10 pts, +2s per word.</div>
+<input class="ana-in" id="anaIn" maxlength="8" placeholder="TYPE YOUR GUESS" autocomplete="off">
+<div class="score-line"><span>Score: <b id="anaScore">0</b></span><span>Solved: <b id="anaSolved">0</b></span><span>Best: <b id="anaBest">0</b></span></div>
+<div class="ana-list" id="anaList"></div>
+<div class="btns"><button class="btn" id="anaStart">▶ Start 60s Blitz</button><button class="btn ghost" id="anaShuffle">🔀 Shuffle letters</button></div>
+</section>
+
+<p class="rules"><b>How to play — Wordle:</b> guess the hidden 5-letter word in 6 tries. Green = right letter, right spot. Yellow = right letter, wrong spot. Grey = not in the word. Every word comes with a clue. <b>Anagram Blitz:</b> unscramble as many words as you can in 60 seconds — each solve scores 10 points and adds 2 seconds. Your streak and best scores are saved on this device.</p>
+</div>
+<script>
+"use strict";
+// WordForge: 300 common 5-letter English words, each with a short clue.
+// The clue is the twist over plain Wordle clones: you are not guessing blind.
+const WORDS=[
+["apple","A fruit that keeps the doctor away"],["brave","Not afraid"],["cloud","It floats and sometimes rains"],["dance","Move to music"],["eagle","Bird of prey, US symbol"],
+["flame","The tongue of a fire"],["grape","Small fruit, wine is made from it"],["house","Where you live"],["ivory","White material from tusks"],["juice","Squeezed from fruit"],
+["kite","It flies on a string"],["lemon","Sour yellow citrus"],["magic","Tricks and spells"],["night","When stars come out"],["ocean","Vast salty water"],
+["piano","Instrument with 88 keys"],["queen","She wears a crown"],["river","It flows to the sea"],["stone","A small rock"],["tiger","Striped big cat"],
+["unity","Being one, together"],["vivid","Bright and full of life"],["water","You drink it every day"],["youth","The early years of life"],["zebra","Striped horse-like animal"],
+["beach","Sand by the sea"],["bread","Baked from flour"],["chair","You sit on it"],["dream","What you see when asleep"],["earth","Our home planet"],
+["fairy","Tiny winged magical being"],["ghost","A spooky spirit"],["heart","It beats in your chest"],["igloo","House made of ice"],["joker","The wild card"],
+["koala","Eucalyptus-eating marsupial"],["light","It chases away darkness"],["mouse","Small rodent, or a computer tool"],["noble","Honourable and high-born"],["olive","Small green or black fruit"],
+["pearl","Gem from an oyster"],["quilt","A warm bed cover"],["robot","A machine that works for us"],["sugar","Sweet crystals for tea"],["table","You eat dinner at it"],
+["uncle","Your parent's brother"],["voice","The sound you speak with"],["whale","The biggest animal in the sea"],["xenon","A noble gas in lamps"],["yield","To give way, or a harvest"],
+["zesty","Full of lively flavour"],["angel","A heavenly messenger"],["baker","One who makes bread"],["candy","Sweet treat for children"],["daisy","A white-petalled flower"],
+["ember","A glowing piece of coal"],["frost","Icy crystals on a cold morning"],["giant","Huge, like a storybook creature"],["honey","Made by bees"],["island","Land surrounded by water"],
+["jelly","Wobbly sweet spread"],["karma","What goes around comes around"],["laser","A focused beam of light"],["melon","Big juicy summer fruit"],["novel","A long fictional story"],
+["onion","It makes your eyes water"],["pizza","Cheesy Italian favourite"],["quest","A hero's long search"],["rainy","Weather with falling drops"],["storm","Wild wind and thunder"],
+["tulip","A colourful spring flower"],["ultra","Beyond, extreme"],["velvet","Soft luxurious fabric"],["wheat","Grain used to make bread"],["yacht","A luxury sailing boat"],
+["amber","Golden fossilised tree resin"],["bliss","Perfect happiness"],["coral","It builds ocean reefs"],["dolphin","Clever sea mammal"],["eclipse","When the sun or moon is hidden"],
+["falcon","A fast hunting bird"],["garden","Where flowers grow"],["harbour","Where ships shelter"],["ink","What pens write with"],["jungle","Dense tropical forest"],
+["kitten","A baby cat"],["lantern","A portable light"],["marble","A small glass ball, or stone"],["needle","It sews, or points north"],["orchid","An exotic flower"],
+["penguin","Flightless Antarctic bird"],["quiver","It holds arrows"],["rocket","It blasts into space"],["saddle","You sit on it to ride a horse"],["tower","A tall building"],
+["umbrella","It keeps the rain off you"],["valley","Low land between hills"],["walnut","A hard-shelled nut"],["yonder","Over there, far away"],["zenith","The highest point above you"],
+["acorn","An oak tree's seed"],["breeze","A gentle wind"],["candle","It burns to give light"],["donkey","A stubborn farm animal"],["engine","It powers a car"],
+["feather","A bird's soft covering"],["glacier","A slow river of ice"],["hammer","It drives nails"],["insect","A six-legged creature"],["jacket","You wear it when cold"],
+["kernel","The seed inside a nut"],["ladder","You climb it to reach high"],["magnet","It attracts iron"],["napkin","It wipes your mouth"],["oxygen","The gas you breathe"],
+["puzzle","A game that tests your mind"],["quaint","Charming in an old-fashioned way"],["ribbon","A decorative strip of fabric"],["singer","One who performs songs"],["temple","A sacred place of worship"],
+["unique","One of a kind"],["violet","A purple flower and colour"],["window","You look through it"],["yellow","The colour of the sun"],["zipper","It closes a jacket"],
+["anchor","It holds a ship in place"],["bridge","It spans a river"],["castle","A king's fortified home"],["desert","Dry land of sand"],
+["eager","Full of keen desire"],["fable","A short moral story"],["goblet","A fancy drinking cup"],["harvest","Gathering the crops"],["idiom","A phrase with a hidden meaning"],
+["jolly","Cheerful and full of fun"],["kayak","A narrow boat you paddle"],["lagoon","A shallow pool by the sea"],["meadow","A grassy field of flowers"],["notion","An idea or belief"],
+["opaque","Not see-through at all"],["plunge","To dive in suddenly"],["quartz","A hard shiny crystal"],["rescue","To save from danger"],["sorrow","Deep sadness"],
+["tropic","Hot lands near the equator"],["upward","Towards the sky"],["voyage","A long journey by sea"],["wander","To roam with no fixed path"],["zephyr","A soft gentle breeze"],
+["abode","A place where you live"],["bloom","A flower opening up"],["crane","A tall bird, or a lifting machine"],["dwell","To live in a place"],
+["elm","A broad-leafed tree"],["flint","Stone that sparks fire"],["grove","A small group of trees"],["heron","A long-legged wading bird"],["jewel","A precious gemstone"],["knight","A warrior in armour"],
+["lunar","Of the moon"],["mango","A sweet tropical fruit"],["nymph","A mythical nature spirit"],
+["otter","A playful river mammal"],["peach","A soft fuzzy fruit"],["quill","A feather used as a pen"],
+["raven","A large black bird"],["satin","Smooth shiny fabric"],["thorn","A sharp point on a rose stem"],
+["urban","Of a city"],["vista","A pleasing view"],["weave","To interlace threads"],
+["yodel","To sing with quick high-low notes"],["zonal","Relating to a zone"],
+["actor","One who performs on stage"],["bison","A huge wild ox"],["cabin","A small wooden house"],
+["debut","A first public appearance"],["epoch","A long period of history"],["flora","All the plant life of a region"],["gusto","Great enthusiasm and energy"],
+["haste","Hurry, great speed"],["infer","To work out from evidence"],["jumpy","Nervous and easily startled"],
+["kneel","To go down on one knee"],["linen","Cloth made from flax"],["mirth","Laughter and joy"],["nudge","A gentle push"],
+["orbit","The path of a planet"],["plaza","An open public square"],["quirk","A strange little habit"],
+["ridge","A long narrow hilltop"],["scarf","Warm cloth worn round the neck"],["toast","Browned bread, or a drink to honour"],
+["umbra","The darkest part of a shadow"],["vapor","Mist or steam in the air"],["woven","Made by interlacing threads"],
+["yearn","To long for something deeply"],["zippy","Full of lively energy"],["agile","Quick and nimble"],["aroma","A pleasant smell"],
+["attic","The room under the roof"],["bacon","Cured pork, fried crisp"],["badge","A small emblem you wear"],
+["bagel","A ring-shaped bread roll"],["ballet","Graceful stage dancing"],["banjo","A twanging string instrument"],
+["basil","A fragrant green herb"],["basin","A wide bowl for washing"],["baton","A conductor's stick"],
+["beacon","A guiding light or signal"],["beard","Hair grown on the chin"],["beast","A wild animal"],
+["berry","A small juicy fruit"],["binge","To indulge in excess"],["blade","The sharp edge of a knife"],
+["blame","To say someone is at fault"],["blank","Empty, with nothing on it"],["blaze","A fierce fire"],
+["blend","To mix things together"],["bless","To wish someone well"],["blind","Unable to see"],
+["block","A solid piece, or to stop"],["bluff","A steep cliff, or a fake-out"],["blunt","Not sharp, or very direct"],
+["board","A flat piece of wood"],["bonus","Something extra, a reward"],["boost","A lift or increase"],
+["booth","A small enclosed stall"],["bound","Heading somewhere, or tied up"],["brace","To steady yourself"],
+["brain","The organ that thinks"],["brand","A maker's mark or label"],["brass","A yellow metal alloy"],
+["brick","A block for building walls"],["brink","The very edge of something"],["brisk","Quick and full of energy"],
+["broad","Wide, covering a lot"],["brook","A small stream"],["broom","You sweep the floor with it"],
+["brush","For hair, paint or teeth"],["buddy","A close friend"],["buggy","A small cart, or full of bugs"],
+["bulky","Large and hard to handle"],["bumpy","Full of bumps"],["bunny","A cute little rabbit"],
+["burst","To break open suddenly"],["buyer","One who purchases"],["cable","A thick wire that carries power"],["charm","A pleasing quality, or a lucky trinket"],
+["chess","A game of kings and queens"],["chief","The leader of a group"],["chill","A cold feeling, or to relax"],
+["choir","A group that sings together"],["cider","A drink made from apples"],["civil","Polite, or of citizens"],
+["claim","To say something is yours"],["cliff","A steep rock face"],["climb","To go up, step by step"],
+["clock","It tells the time"],["close","To shut, or very near"],["cloth","Woven fabric"],
+["coach","A trainer, or a big bus"],["coast","Where land meets the sea"],["cocoa","The bean behind chocolate"],
+["colon","A punctuation mark, or part of the gut"],["comet","An icy visitor with a tail"],["comic","Funny, or a picture story"],
+["couch","A comfy seat for two or three"],["cough","A sudden burst from the throat"],["count","To add up numbers"],
+["court","Where judges sit, or tennis is played"],["cover","To hide or protect something"],["crack","A split, or to break open"],
+["craft","A skilled trade, or a small boat"],["crash","A violent collision"],["crawl","To move on hands and knees"],
+["crazy","Wild, mad, out of control"],["cream","The rich top of milk"],["creek","A small winding stream"],
+["creep","To move silently and slowly"],["crime","An act against the law"],["crisp","Fresh and crunchy"],
+["cross","To go over, or an X shape"],["crowd","A large group of people"],["crown","What a king wears"],
+["crude","Rough and unrefined"],["cruel","Deliberately unkind"],["crush","To press flat, or a secret love"],
+["crust","The hard outer layer of bread"],["curry","A spicy dish from India"],["curve","A bend, not a straight line"],
+["cycle","A round of events, or a bike"],["daily","Happening every day"],["dairy","Milk, cheese and butter"],
+["dandy","Dressed very smartly"],["death","The end of life"],["debug","To fix the errors in code"],
+["decay","To rot away slowly"],["delay","To put something off"],["delta","A river's fan-shaped mouth"]
+];
+
+// ---- Wordle (5-letter words only) ----
+const FIVE=WORDS.filter(w=>w[0].length===5).map(w=>w[0]);
+const HINTS=Object.fromEntries(WORDS);
+const $=id=>document.getElementById(id);
+const board=$('board'),kb=$('kb'),msg=$('msg'),hintEl=$('hint');
+let answer='',row=0,col=0,over=false,guesses=[];
+let stats=JSON.parse(localStorage.getItem('wf-stats')||'{"p":0,"w":0,"s":0,"b":0}');
+function pickDaily(){const d=new Date();const seed=d.getFullYear()*10000+(d.getMonth()+1)*100+d.getDate();return FIVE[seed%FIVE.length];}
+function newGame(word){answer=(word||FIVE[Math.floor(Math.random()*FIVE.length)]).toLowerCase();
+row=0;col=0;over=false;guesses=[];msg.textContent='';
+hintEl.innerHTML='💡 Clue: <b>'+HINTS[answer]+'</b>';
+board.innerHTML='';for(let r=0;r<6;r++){const div=document.createElement('div');div.className='row';
+for(let c=0;c<5;c++){const t=document.createElement('div');t.className='tile';div.appendChild(t);}board.appendChild(div);}
+kb.querySelectorAll('.key').forEach(k=>k.className=k.classList.contains('wide')?'key wide':'key');}
+function buildKb(){const rows=['QWERTYUIOP','ASDFGHJKL','ZXCVBNM'];kb.innerHTML='';
+rows.forEach((r,i)=>{const div=document.createElement('div');div.className='kr';
+if(i===2){const e=document.createElement('button');e.className='key wide';e.textContent='ENTER';e.onclick=submit;div.appendChild(e);}
+[...r].forEach(ch=>{const b=document.createElement('button');b.className='key';b.textContent=ch;b.dataset.k=ch.toLowerCase();b.onclick=()=>press(ch.toLowerCase());div.appendChild(b);});
+if(i===2){const d=document.createElement('button');d.className='key wide';d.textContent='⌫';d.onclick=()=>press('back');div.appendChild(d);}
+kb.appendChild(div);});}
+function tiles(r){return board.children[r].children;}
+function press(k){if(over)return;
+if(k==='back'){if(col>0){col--;const t=tiles(row)[col];t.textContent='';t.classList.remove('filled');}return;}
+if(col<5){const t=tiles(row)[col];t.textContent=k.toUpperCase();t.classList.add('filled','pop');col++;}}
+function submit(){if(over)return;const guess=[...tiles(row)].map(t=>t.textContent.toLowerCase()).join('');
+if(guess.length<5){msg.textContent='Not enough letters!';[...tiles(row)].forEach(t=>t.classList.add('shake'));setTimeout(()=>[...tiles(row)].forEach(t=>t.classList.remove('shake')),350);return;}
+if(!FIVE.includes(guess)){msg.textContent='Not in the word list!';[...tiles(row)].forEach(t=>t.classList.add('shake'));setTimeout(()=>[...tiles(row)].forEach(t=>t.classList.remove('shake')),350);return;}
+const ans=answer.split(''),g=guess.split(''),res=Array(5).fill('no'),left={};
+ans.forEach((a,i)=>{if(g[i]===a)res[i]='ok';else left[a]=(left[a]||0)+1;});
+g.forEach((ch,i)=>{if(res[i]==='ok')return;if(left[ch]>0){res[i]='mid';left[ch]--;}});
+g.forEach((ch,i)=>{const t=tiles(row)[i];t.classList.add(res[i]);const key=kb.querySelector(`[data-k="${ch}"]`);
+if(key){if(res[i]==='ok')key.className='key ok';else if(res[i]==='mid'&&!key.classList.contains('ok'))key.className='key mid';else if(res[i]==='no'&&!key.classList.contains('ok')&&!key.classList.contains('mid'))key.className='key no';}});
+guesses.push(guess);row++;col=0;
+if(guess===answer)return endGame(true);
+if(row===6)return endGame(false);
+msg.textContent='';}
+function endGame(win){over=true;stats.p++;if(win){stats.w++;stats.s++;stats.b=Math.max(stats.b,stats.s);msg.textContent='🎉 You got it! "'+answer.toUpperCase()+'" in '+guesses.length+'/6 — '+HINTS[answer]+'.';}
+else{stats.s=0;msg.textContent='😢 Out of guesses! The word was "'+answer.toUpperCase()+'" — '+HINTS[answer]+'.';}
+localStorage.setItem('wf-stats',JSON.stringify(stats));renderStats();}
+function renderStats(){$('stPlayed').textContent=stats.p;$('stWin').textContent=(stats.p?Math.round(stats.w/stats.p*100):0)+'%';$('stStreak').textContent=stats.s;$('stBest').textContent=stats.b;}
+document.addEventListener('keydown',e=>{if(!$('wordleSec').classList.contains('hidden')){if(e.key==='Enter')submit();else if(e.key==='Backspace')press('back');else if(/^[a-zA-Z]$/.test(e.key))press(e.key.toLowerCase());}});
+$('newBtn').onclick=()=>newGame();
+$('dailyBtn').onclick=()=>{newGame(pickDaily());msg.textContent='📅 Daily word — same for everyone today!';};
+$('revealBtn').onclick=()=>{if(!over)msg.textContent='🤫 The word is "'+answer.toUpperCase()+'" — '+HINTS[answer]+'.';};
+$('tabW').onclick=()=>{$('wordleSec').classList.remove('hidden');$('anaSec').classList.add('hidden');$('tabW').classList.add('on');$('tabA').classList.remove('on');};
+$('tabA').onclick=()=>{$('anaSec').classList.remove('hidden');$('wordleSec').classList.add('hidden');$('tabA').classList.add('on');$('tabW').classList.remove('on');$('anaIn').focus();};
+
+// ---- Anagram Blitz ----
+let anaWord='',anaScore=0,anaSolved=0,anaTime=0,anaTimer=null,anaBest=+(localStorage.getItem('wf-ana-best')||0);
+function scramble(w){const a=[...w];for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a.join('');}
+function nextAna(){do{anaWord=WORDS[Math.floor(Math.random()*WORDS.length)][0];}while(anaWord.length<5||anaWord.length>7);
+let s=scramble(anaWord);if(s===anaWord)s=scramble(anaWord);
+$('anaWord').innerHTML=[...s.toUpperCase()].map(c=>'<span>'+c+'</span>').join('');}
+function startAna(){anaScore=0;anaSolved=0;anaTime=60;$('anaScore').textContent=0;$('anaSolved').textContent=0;$('anaList').textContent='';$('anaIn').value='';$('anaIn').disabled=false;$('anaIn').focus();nextAna();updateTimer();clearInterval(anaTimer);anaTimer=setInterval(()=>{anaTime--;updateTimer();if(anaTime<=0){clearInterval(anaTimer);$('anaIn').disabled=true;anaBest=Math.max(anaBest,anaScore);localStorage.setItem('wf-ana-best',anaBest);$('anaBest').textContent=anaBest;$('anaList').textContent='⏰ Time! You solved '+anaSolved+' words for '+anaScore+' points. Best: '+anaBest+'.';}},1000);}
+function updateTimer(){const t=$('timer');t.textContent='⏱ '+anaTime+'s';t.classList.toggle('low',anaTime<=10);}
+$('anaStart').onclick=startAna;
+$('anaShuffle').onclick=()=>{if(anaWord)$('anaWord').innerHTML=[...scramble(anaWord).toUpperCase()].map(c=>'<span>'+c+'</span>').join('');};
+$('anaIn').addEventListener('keydown',e=>{if(e.key!=='Enter')return;const g=$('anaIn').value.trim().toLowerCase();
+if(!g)return;
+if(g===anaWord){anaScore+=10;anaSolved++;anaTime+=2;$('anaScore').textContent=anaScore;$('anaSolved').textContent=anaSolved;$('anaList').textContent='✅ '+anaWord.toUpperCase()+' — '+HINTS[anaWord]+' (+10 pts, +2s)';$('anaIn').value='';nextAna();updateTimer();}
+else{$('anaList').textContent='❌ "'+g.toUpperCase()+'" is not it — try again!';$('anaIn').select();}});
+$('anaBest').textContent=anaBest;
+
+// ---- demo mode (?demo=1): pre-played board for screenshots ----
+function demo(){const demoGuesses=['crane','stone','apple'];
+// force the answer so the board shows a win story
+answer='apple';hintEl.innerHTML='💡 Clue: <b>'+HINTS[answer]+'</b>';
+demoGuesses.forEach(g=>{[...g].forEach(ch=>press(ch));submit();});
+msg.textContent='🎉 You got it! "APPLE" in 3/6.';$('stPlayed').textContent=12;$('stWin').textContent='75%';$('stStreak').textContent=4;$('stBest').textContent=7;}
+buildKb();renderStats();
+const demoMode=new URLSearchParams(location.search).get('demo');
+if(demoMode==='1'){newGame('apple');demo();}
+else if(demoMode==='anagram'){newGame();$('tabA').click();startAna();
+$('anaIn').value=anaWord;$('anaIn').dispatchEvent(new KeyboardEvent('keydown',{key:'Enter'}));}
+else newGame();
+</script>
+</body></html>
